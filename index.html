@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patil’s Classes feedback</title>
+<style>
+  :root { color-scheme: light; font: 100%/1.55 system-ui, sans-serif; color: #24221f; background: #fbf6ef; }
+  main { max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  fieldset { margin: 1rem 0; padding: 1rem; border: 1px solid #9a8b7f; border-radius: .6rem; background: white; }
+  legend, label { font-weight: 650; }
+  label { display: block; margin-top: .85rem; }
+  select, textarea, button { font: inherit; }
+  select, textarea { box-sizing: border-box; width: 100%; margin-top: .35rem; padding: .65rem; }
+  textarea { resize: vertical; }
+  button { padding: .7rem 1rem; border: 0; border-radius: .4rem; background: #943c1b; color: white; cursor: pointer; }
+  .example { display: block; font-weight: 400; color: #54483e; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How was it to use Patil’s Classes online?</h1><p>Keep the Patil&#39;s Classes website open in another tab. Pick the screen you just used and answer while looking at it. Use practice records for actions that save or submit. Leave out names, phone numbers, and student details.</p>
+  <form id="feedback">
+    <fieldset>
+      <legend>What you did</legend>
+      <label for="role">I’m a</label>
+      <select id="role" name="Your role" required>
+        <option value="">Choose one</option>
+        <option>Parent or guardian</option><option>Student</option><option>Reception staff</option>
+        <option>Counsellor</option><option>Telecaller</option><option>Admin</option><option>Other</option>
+      </select>
+      <label for="device">I used a</label>
+      <select id="device" name="Device">
+        <option value="">Choose one</option>
+        <option>Phone</option><option>Tablet</option><option>Laptop or desktop</option>
+      </select>
+      <label for="task">Which screen did you use?</label>
+      <select id="task" name="Website screen" required>
+        <option value="">Choose a screen</option>
+        <option>Enquiry</option><option>Parent questionnaire</option><option>Student questionnaire</option>
+        <option>Reception</option><option>My families</option><option>Follow-ups</option>
+        <option>Telecalling import</option><option>Staff sidebar</option>
+      </select>
+      <label for="outcome">How did it go?</label>
+      <select id="outcome" name="Outcome" required>
+        <option value="">Choose one</option>
+        <option>I finished on my own</option><option>I finished with help</option>
+        <option>I stopped before finishing</option><option>I couldn’t tell whether I’d finished</option>
+      </select>
+    </fieldset>
+    <fieldset id="screen-questions" hidden disabled>
+      <legend>Questions about that screen</legend>
+      <div id="questions"></div>
+      <label for="detail">If you got stuck, what did you tap or type just before it happened? What words did the website show?</label>
+      <textarea id="detail" name="Last action and screen message" rows="2"></textarea>
+    </fieldset>
+    <p>Your answers stay on this page until you download them. Give the downloaded file to the person who asked for your feedback.</p>
+    <button type="submit">Download my answers</button>
+    <p id="status" role="status"></p>
+  </form>
+</main>
+<script>
+  const screenQuestions = {
+    Enquiry: [
+      ['When you entered the phone number, what happened?', 'It worked as typed', 'I had to change how I typed it', 'I saw an error I could not fix'],
+      ['After sending the enquiry, did you see a ticket or enquiry number, like the number on an ST bus ticket?', 'Yes, I saw the number', 'I saw a message but could not find the number', 'I could not tell if it went through']
+    ],
+    'Parent questionnaire': [
+      ['After tapping Next, where did you look to see how much was left, like checking what is left on a kirana list?', 'At the question number or progress count', 'I went back to check', 'I could not tell'],
+      ['If you switched tabs and came back, what happened to your answer and your place?', 'Both were where I left them', 'My answer stayed but I had to find my place', 'I had to enter the answer again']
+    ],
+    'Student questionnaire': [
+      ['After tapping an answer, could you tell which answer you had picked?', 'Yes, straight away', 'Only after tapping again', 'I could not tell'],
+      ['At the end, did you see a message saying your answers were saved?', 'Yes', 'I saw a different message', 'I could not tell if they were saved']
+    ],
+    Reception: [
+      ['On Reception, how did you find New walk-in?', 'I saw it straight away', 'I scrolled or looked around first', 'Someone showed me', 'I could not find it'],
+      ['After adding a practice family, where did you see them?', 'In the Reception queue', 'Only after refreshing or searching', 'I could not find them']
+    ],
+    'My families': [
+      ['On the family page, how did you tell whether the parent questionnaire was finished?', 'I saw Done or Pending beside Parent', 'I opened another section to check', 'I could not tell'],
+      ['After saving a practice observation, how did you check it had saved?', 'I saw the status change', 'I reopened the observation form', 'I could not tell']
+    ],
+    'Follow-ups': [
+      ['How did you find a follow-up that was already late?', 'I used Overdue', 'I read the dates one by one', 'I could not tell which were late'],
+      ['After opening the follow-up, could you tell which lead it belonged to?', 'Yes, on that screen', 'Only after going back to check', 'I could not tell']
+    ],
+    'Telecalling import': [
+      ['In the import preview, how did you check whether the suggested phone column was right?', 'I checked the sample values on screen', 'I opened the spreadsheet to check', 'I used the suggestion without checking', 'I could not tell'],
+      ['If the phone column was matched incorrectly, what did you do?', 'I changed the column in the preview', 'I changed the spreadsheet', 'I could not work out how to fix it']
+    ],
+    'Staff sidebar': [
+      ['Scroll the sidebar down to Students or Users if you can see them. Open a section, then open another. Where did the sidebar land, like opening a notebook where you left a bookmark?', 'At the same spot', 'Back at the top', 'At another spot', 'My sidebar did not need to scroll'],
+      ['When you changed sections, did the sidebar stay open or closed as you left it?', 'Yes', 'It opened on its own', 'It closed on its own']
+    ]
+  }
+
+  const task = document.getElementById('task')
+  const fieldset = document.getElementById('screen-questions')
+  const questions = document.getElementById('questions')
+  task.addEventListener('change', () => {
+    const prompts = screenQuestions[task.value]
+    fieldset.hidden = !prompts
+    fieldset.disabled = !prompts
+    questions.replaceChildren()
+    document.getElementById('detail').value = ''
+    for (const [index, [prompt, ...choices]] of (prompts ?? []).entries()) {
+      const label = document.createElement('label')
+      const select = document.createElement('select')
+      select.id = 'screen-answer-' + index
+      select.name = prompt
+      label.htmlFor = select.id
+      label.textContent = prompt
+      select.add(new Option('Choose one', ''))
+      for (const choice of [...choices, 'Something else', 'I did not try this']) {
+        select.add(new Option(choice))
+      }
+      questions.append(label, select)
+    }
+  })
+
+  const form = document.getElementById('feedback')
+  const status = document.getElementById('status')
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const answers = [...new FormData(form)]
+      .filter(([, answer]) => answer.trim())
+      .map(([question, answer]) => question + '\n' + answer.trim())
+      .join('\n\n')
+    const file = new Blob([answers + '\n'], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'patils-classes-feedback.txt'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    status.textContent = 'Your answer file is ready. Check your downloads.'
+  })
+</script>
+</body>
+</html>
