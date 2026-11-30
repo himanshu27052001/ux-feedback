@@ -10,8 +10,8 @@
   fieldset { margin: 1rem 0; padding: 1rem; border: 1px solid #9a8b7f; border-radius: .6rem; background: white; }
   legend, label { font-weight: 650; }
   label { display: block; margin-top: .85rem; }
-  select, textarea, button { font: inherit; }
-  select, textarea { box-sizing: border-box; width: 100%; margin-top: .35rem; padding: .65rem; }
+  input, select, textarea, button { font: inherit; }
+  input[type="text"], select, textarea { box-sizing: border-box; width: 100%; margin-top: .35rem; padding: .65rem; }
   textarea { resize: vertical; }
   button { padding: .7rem 1rem; border: 0; border-radius: .4rem; background: #943c1b; color: white; cursor: pointer; }
   .example { display: block; font-weight: 400; color: #54483e; }
@@ -19,10 +19,12 @@
 </head>
 <body>
 <main>
-  <h1>How was it to use Patil’s Classes online?</h1><p>Keep the Patil&#39;s Classes website open in another tab. Pick the screen you just used and answer while looking at it. Use practice records for actions that save or submit. Leave out names, phone numbers, and student details.</p>
+  <h1>How was it to use Patil’s Classes online?</h1><p>Keep the Patil&#39;s Classes website open in another tab. Tick each page you used and answer while looking at it. Use practice records for actions that save or submit. Leave out phone numbers, student records, and other people&#39;s names.</p>
   <form id="feedback">
     <fieldset>
       <legend>What you did</legend>
+      <label for="name">Your name (optional)</label>
+      <input type="text" id="name" name="Your name" autocomplete="name" maxlength="120">
       <label for="role">I’m a</label>
       <select id="role" name="Your role" required>
         <option value="">Choose one</option>
@@ -34,26 +36,11 @@
         <option value="">Choose one</option>
         <option>Phone</option><option>Tablet</option><option>Laptop or desktop</option>
       </select>
-      <label for="task">Which screen did you use?</label>
-      <select id="task" name="Website screen" required>
-        <option value="">Choose a screen</option>
-        <option>Enquiry</option><option>Parent questionnaire</option><option>Student questionnaire</option>
-        <option>Reception</option><option>My families</option><option>Follow-ups</option>
-        <option>Telecalling import</option><option>Staff sidebar</option>
-      </select>
-      <label for="outcome">How did it go?</label>
-      <select id="outcome" name="Outcome" required>
-        <option value="">Choose one</option>
-        <option>I finished on my own</option><option>I finished with help</option>
-        <option>I stopped before finishing</option><option>I couldn’t tell whether I’d finished</option>
-      </select>
     </fieldset>
-    <fieldset id="screen-questions" hidden disabled>
-      <legend>Questions about that screen</legend>
-      <div id="questions"></div>
-      <label for="detail">If you got stuck, what did you tap or type just before it happened? What words did the website show?</label>
-      <textarea id="detail" name="Last action and screen message" rows="2"></textarea>
+    <fieldset id="page-options">
+      <legend>Which pages did you use? Tick all that apply.</legend>
     </fieldset>
+    <div id="questions"></div>
     <p>Your answers stay on this page until you download them. Give the downloaded file to the person who asked for your feedback.</p>
     <button type="submit">Download my answers</button>
     <p id="status" role="status"></p>
@@ -95,35 +82,76 @@
     ]
   }
 
-  const task = document.getElementById('task')
-  const fieldset = document.getElementById('screen-questions')
+  const pageOptions = document.getElementById('page-options')
   const questions = document.getElementById('questions')
-  task.addEventListener('change', () => {
-    const prompts = screenQuestions[task.value]
-    fieldset.hidden = !prompts
-    fieldset.disabled = !prompts
-    questions.replaceChildren()
-    document.getElementById('detail').value = ''
-    for (const [index, [prompt, ...choices]] of (prompts ?? []).entries()) {
-      const label = document.createElement('label')
-      const select = document.createElement('select')
-      select.id = 'screen-answer-' + index
-      select.name = prompt
-      label.htmlFor = select.id
-      label.textContent = prompt
-      select.add(new Option('Choose one', ''))
-      for (const choice of [...choices, 'Something else', 'I did not try this']) {
-        select.add(new Option(choice))
-      }
-      questions.append(label, select)
+  const pageCheckboxes = []
+
+  function addQuestion(section, id, page, prompt, control) {
+    const label = document.createElement('label')
+    label.htmlFor = id
+    label.textContent = prompt
+    control.id = id
+    control.name = page + ' — ' + prompt
+    section.append(label, control)
+  }
+
+  function addChoiceQuestion(section, id, page, prompt, choices) {
+    const select = document.createElement('select')
+    select.add(new Option('Choose one', ''))
+    for (const choice of choices) select.add(new Option(choice))
+    addQuestion(section, id, page, prompt, select)
+  }
+
+  Object.entries(screenQuestions).forEach(([page, prompts], index) => {
+    const checkbox = document.createElement('input')
+    checkbox.type = 'checkbox'
+    checkbox.name = 'Website pages'
+    checkbox.value = page
+    const choiceLabel = document.createElement('label')
+    choiceLabel.append(checkbox, ' ' + page)
+    pageOptions.append(choiceLabel)
+    pageCheckboxes.push(checkbox)
+
+    const section = document.createElement('fieldset')
+    const legend = document.createElement('legend')
+    legend.textContent = page
+    section.append(legend)
+    addChoiceQuestion(section, 'outcome-' + index, page, 'How did it go?', [
+      'I finished on my own', 'I finished with help', 'I stopped before finishing',
+      'I could not tell whether I finished'
+    ])
+    prompts.forEach(([prompt, ...choices], number) => {
+      addChoiceQuestion(section, 'answer-' + index + '-' + number, page, prompt,
+        [...choices, 'Something else', 'I did not try this'])
+    })
+    const detail = document.createElement('textarea')
+    detail.rows = 2
+    addQuestion(section, 'detail-' + index, page,
+      'If you got stuck, what did you tap or type just before it happened? What words did the website show?', detail)
+
+    function updatePage() {
+      section.hidden = !checkbox.checked
+      section.disabled = !checkbox.checked
     }
+    updatePage()
+    checkbox.addEventListener('change', () => {
+      updatePage()
+      pageCheckboxes[0].setCustomValidity('')
+    })
+    questions.append(section)
   })
+
 
   const form = document.getElementById('feedback')
   const status = document.getElementById('status')
 
   form.addEventListener('submit', (event) => {
     event.preventDefault()
+    if (!pageCheckboxes.some((checkbox) => checkbox.checked)) {
+      pageCheckboxes[0].setCustomValidity('Tick at least one page you used.')
+      pageCheckboxes[0].reportValidity()
+      return
+    }
     const answers = [...new FormData(form)]
       .filter(([, answer]) => answer.trim())
       .map(([question, answer]) => question + '\n' + answer.trim())
